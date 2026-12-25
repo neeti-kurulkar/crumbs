@@ -1,0 +1,6 @@
+node_modules
+dist
+.sheets
+blender/room.json
+blender/*.blend1
+__pycache__

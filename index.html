@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crumbs</title>
+<meta name="description" content="A cosy little detective game. Someone broke the good teapot. Look round the kitchen, question six animals and work out who did it.">
+<meta name="theme-color" content="#f7dd9b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23e0a04a'/%3E%3Cg fill='%234a2c20'%3E%3Ccircle cx='11' cy='11' r='2.6'/%3E%3Ccircle cx='21' cy='14' r='2.6'/%3E%3Ccircle cx='13' cy='21' r='2.6'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  html, body { overscroll-behavior: none; margin: 0; height: 100%; overflow: hidden; background: #f7dd9b; font-family: "Grandstander", sans-serif; color: #4a2c20; }
+  canvas { position: fixed; inset: 0; display: block; touch-action: none; cursor: grab; }
+  h1 { position: fixed; left: 16px; top: 12px; margin: 0; font-size: 26px; line-height: 1; pointer-events: none; background: #fffaf0; border-radius: 999px; padding: 9px 18px 5px; }
+  button { font: inherit; font-size: 16px; color: #4a2c20; background: #fffaf0; border: 0; border-radius: 999px; min-height: 44px; padding: 4px 18px 0; cursor: pointer; }
+  button:hover { background: #ffeccb; }
+  button:focus-visible { outline: 3px solid #4a2c20; outline-offset: 2px; }
+  button[aria-pressed="true"] { background: #4a2c20; color: #fffaf0; }
+  #tools { position: fixed; right: 16px; top: 12px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 60vw; }
+  #moves { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 8px; white-space: nowrap; }
+  #where { display: flex; align-items: center; gap: 8px; font-size: 19px; min-height: 50px; padding: 0 24px 0 18px; background: #4a2c20; color: #fffaf0; }
+  #where span { padding-top: 4px; }
+  #where svg { width: 26px; height: 26px; }
+  #back { min-height: 50px; }
+  #where:hover { background: #63402f; }
+
+  /* The map */
+  #map { position: fixed; left: 50%; bottom: 82px; transform: translateX(-50%); --w: min(680px, 100vw - 24px, (100dvh - 190px) * .92); width: var(--w); background: #4a2c20; border-radius: 28px; padding: 12px; box-sizing: border-box; z-index: 2; }
+  .plan { position: relative; }
+  .plan svg { display: block; width: 100%; }
+  .floor { fill: #e3c998; }
+  .things { fill: #c08a5c; }
+  .you path { fill: #c9402a; opacity: .45; }
+  .you circle { fill: #c9402a; stroke: #fffaf0; stroke-width: .06; }
+  .plan button { position: absolute; transform: translate(-50%, -50%); width: max-content; max-width: calc(var(--w) * .2); min-height: 34px; padding: 5px 10px 2px; border-radius: 13px; font-size: clamp(11.5px, var(--w) * .029, 17px); line-height: 1.05; }
+  .plan svg { pointer-events: none; }
+  #map button[aria-current] { background: #f0b43c; }
+  .foot { display: flex; align-items: center; gap: 14px; padding: 10px 4px 0; color: #fffaf0; }
+  .foot button { flex: none; }
+  .foot p { margin: 0; font-size: 15px; line-height: 1.25; padding-top: 3px; }
+
+  /* Turning to whatever is next to you */
+  .side { position: fixed; top: 50%; width: 74px; height: 74px; margin-top: -37px; padding: 0; display: grid; place-items: center; }
+  .side svg { width: 36px; height: 36px; }
+  #left { left: 18px; }
+  #right { right: 18px; }
+  .side span { position: absolute; top: 50%; translate: 0 -50%; white-space: nowrap; background: #4a2c20; color: #fffaf0; border-radius: 999px; padding: 9px 15px 5px; line-height: 1; opacity: 0; pointer-events: none; transition: opacity .12s; }
+  #left span { left: 84px; }
+  #right span { right: 84px; }
+  .side:hover span, .side:focus-visible span { opacity: 1; }
+
+  /* What you are pointing at */
+  #tip { position: fixed; left: 0; top: 0; background: #4a2c20; color: #fffaf0; border-radius: 12px; padding: 8px 13px 4px; font-size: 16px; line-height: 1.1; white-space: nowrap; pointer-events: none; opacity: 0; }
+  #tip.on { opacity: 1; }
+
+  /* Showing a new player round */
+  #coach { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); width: max-content; max-width: min(520px, 100vw - 32px); box-sizing: border-box; display: flex; align-items: center; gap: 14px; background: #f0b43c; border-radius: 22px; padding: 11px 12px 11px 20px; font-size: 18px; line-height: 1.25; z-index: 1; }
+  #coach p { margin: 0; padding-top: 3px; }
+  #coach button { flex: none; font-size: 15px; min-height: 40px; padding: 3px 15px 0; }
+  #ring { position: fixed; left: -46px; top: -46px; width: 92px; height: 92px; box-sizing: border-box; pointer-events: none; }
+  #ring::before { content: ""; position: absolute; inset: 0; box-sizing: border-box; border: 6px solid #fffaf0; outline: 5px solid #a8452f; border-radius: 50%; animation: beat 1.1s ease-in-out infinite alternate; }
+  @keyframes beat { from { transform: scale(.82); } to { transform: scale(1.08); } }
+  .flying { position: fixed; left: 50%; top: 50%; width: 220px; height: 220px; object-fit: cover; box-sizing: border-box; border: 10px solid #fffdf6; border-radius: 6px; z-index: 3; pointer-events: none; opacity: 0; }
+  @media (prefers-reduced-motion: reduce) { #ring::before, #notebook.look { animation: none; } }
+  #say { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%); width: max-content; max-width: min(420px, calc(100vw - 72px)); padding: 13px 20px 10px; background: #fffaf0; border-radius: 18px; font-size: 17px; line-height: 1.3; text-align: center; opacity: 0; pointer-events: none; transition: opacity .15s; }
+  #say.on { opacity: 1; }
+  /* The case file, lying in the corner */
+  #notebook { position: fixed; right: 24px; bottom: 20px; width: 124px; height: 146px; padding: 0; border-radius: 9px 17px 17px 9px; background: linear-gradient(90deg, #6d2f22 0 20px, #a8452f 20px); box-shadow: 4px 4px 0 #fffaf0, 7px 7px 0 #6d2f22; rotate: 4deg; transition: rotate .15s, translate .15s; }
+  #notebook:hover { background: linear-gradient(90deg, #6d2f22 0 20px, #b9503a 20px); rotate: 0deg; translate: 0 -6px; }
+  #notebook .title { position: absolute; left: 31px; right: 11px; top: 28px; background: #fdf5e3; border-radius: 7px; padding: 13px 4px 8px; font-size: 21px; line-height: 1.02; }
+  #notebook .title::after { content: ""; display: block; height: 3px; margin: 7px 12px 3px; border-radius: 2px; background: #dcc7a2; }
+  #notebook.look { animation: hop .55s ease-in-out infinite alternate; outline: 6px solid #f0b43c; outline-offset: 7px; }
+  @keyframes hop { from { translate: 0 0; } to { translate: 0 -9px; } }
+  #new { position: absolute; right: -12px; top: -13px; display: grid; place-items: center; min-width: 38px; height: 38px; border-radius: 19px; background: #f0b43c; font-size: 21px; line-height: 1; padding: 4px 6px 0; box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  #loading { position: fixed; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; background: #f7dd9b; font-size: 21px; text-align: center; }
+  #loading p { margin: 0; max-width: 34ch; line-height: 1.35; }
+  #loading div { width: min(260px, 60vw); height: 16px; border-radius: 8px; background: #fffaf0; overflow: hidden; }
+  #loading i { display: block; height: 100%; width: 100%; background: #a8452f; border-radius: 8px; transform-origin: left; transform: scaleX(.04); transition: transform .2s; }
+
+  /* Case file */
+  #scene { z-index: 4; }
+  #book { z-index: 3; }
+  #book, #scene { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(58, 30, 18, .5); }
+  .cover { width: min(860px, 100vw - 40px); height: min(720px, 100dvh - 40px); display: flex; flex-direction: column; }
+  .tabs { display: flex; gap: 6px; padding: 0 22px; }
+  .tabs button { border-radius: 16px 16px 0 0; background: #dcc7a2; min-height: 46px; }
+  .tabs button:hover { background: #ead9b8; }
+  .tabs [aria-selected="true"], .tabs [aria-selected="true"]:hover { background: #fdf5e3; }
+  .tabs #shut { margin-left: auto; border-radius: 999px; min-height: 40px; background: #4a2c20; color: #fffaf0; }
+  #page { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #cdb285 transparent; overscroll-behavior: contain; background: #fdf5e3; border-radius: 22px; padding: 26px 30px 34px; font-size: 17px; line-height: 1.4; }
+  #page button, .stage button { background: #f1e2c3; }
+  #page button:hover, .stage button:hover { background: #e9d4aa; }
+  #page h2, .stage h2 { margin: 0 0 6px; font-size: 28px; line-height: 1.1; }
+  .stage h1 { position: static; background: none; padding: 0; margin: 0 0 10px; font-size: 42px; }
+  #page h3 { margin: 26px 0 8px; font-size: 19px; }
+  #page p, .stage p { margin: 0 0 10px; max-width: 62ch; }
+  .lead { font-size: 19px; }
+  .hint { color: #7b5a45; }
+  .quote { background: #fff; border-radius: 16px; padding: 14px 18px 11px; font-size: 18px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+  .between { justify-content: space-between; margin: 0 0 14px; }
+  .between .row { margin: 0; }
+  #page button.main, .stage button.main { background: #4a2c20; color: #fffaf0; }
+  #page button.main:hover, .stage button.main:hover { background: #63402f; }
+
+  .lineup { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 14px 0; align-items: end; }
+  .suspect { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; text-align: center; line-height: 1.2; }
+  #page .suspect { background: none; border-radius: 18px; padding: 6px 4px 9px; }
+  #page button.suspect:hover:not(:disabled) { background: #f4e6c9; }
+  #page .suspect[aria-pressed="true"] { background: #f0c86b; color: #4a2c20; }
+  .suspect .portrait { width: 100%; }
+  .suspect span { font-size: 18px; }
+  .suspect small { font-size: 14px; color: #7b5a45; }
+  .suspect[data-verdict="suspicious"] small { color: #b0361f; }
+  .suspect[data-verdict="cleared"] .portrait, .suspect:disabled .portrait { opacity: .32; }
+  .small { max-width: 560px; }
+  .stage .lineup { align-items: start; }
+  .card { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 24px; align-items: end; }
+  .portrait.big { width: 190px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 10px 0 0; }
+  dt { color: #7b5a45; }
+  dd { margin: 0; }
+  .choices { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  #page .choices [aria-pressed="true"] { background: #4a2c20; color: #fffaf0; }
+  textarea { width: 100%; box-sizing: border-box; font: inherit; color: inherit; background: #fff; border: 2px solid #e4d1aa; border-radius: 16px; padding: 12px 16px; resize: vertical; }
+  textarea:focus { outline: 3px solid #4a2c20; outline-offset: 1px; }
+  textarea::placeholder { color: #8a6b55; }
+  .pins { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+  #page .pin { display: flex; align-items: center; gap: 10px; text-align: left; border-radius: 16px; padding: 7px 12px 7px 7px; font-size: 15px; line-height: 1.25; background: #f6ead0; }
+  #page .pin[aria-pressed="true"] { background: #f0c86b; color: #4a2c20; }
+  .pin img { width: 54px; height: 54px; border-radius: 11px; flex: none; }
+  .clues { display: grid; gap: 12px; margin-top: 14px; }
+  .clue { display: grid; grid-template-columns: 132px 1fr; gap: 18px; background: #fff; border-radius: 20px; padding: 12px; }
+  .fresh { background: #fff0c4; }
+  .clue > img, .clue > .missed { width: 132px; height: 132px; border-radius: 13px; background: #ead9b8; }
+  .clue small { color: #7b5a45; }
+  .faces { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
+  #page .faces button { width: 46px; min-height: 46px; padding: 0; border-radius: 50%; overflow: hidden; background: #f6ead0; opacity: .62; }
+  #page .faces button:hover { opacity: 1; }
+  #page .faces button[aria-pressed="true"] { background: #f0b43c; opacity: 1; box-shadow: 0 0 0 3px #4a2c20; }
+  .face { --s: 46px; display: block; width: var(--s); height: var(--s); background-repeat: no-repeat; background-size: calc(var(--s) * 1.85) auto; background-position: 50% calc(var(--s) * .5 - var(--head) * var(--s) * 2.53); }
+  .deduction { background: #fff; border-radius: 20px; padding: 14px 18px 8px; margin-bottom: 10px; }
+  .bits { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+  figure { margin: 0; width: 112px; font-size: 14px; line-height: 1.2; }
+  figure img, figure .missed { width: 112px; height: 112px; object-fit: cover; border-radius: 13px; background: #f1e2c3; display: grid; place-items: center; font-size: 34px; margin-bottom: 4px; }
+
+  .question { background: #fff; border-radius: 18px; padding: 13px 18px 12px; margin-bottom: 8px; }
+  .question strong, .deduction strong { display: block; font-size: 18px; font-weight: 600; margin-bottom: 2px; }
+  .question small { display: block; color: #7b5a45; font-size: 15px; }
+  #page .question p { margin: 8px 0 0; }
+  #page .question button { min-height: 38px; font-size: 15px; margin-top: 7px; }
+  .answer small { color: #7b5a45; font-size: 15px; }
+  #page .answer p { margin: 2px 0 12px; }
+
+  .missing > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #fff; border-radius: 18px; padding: 10px 12px 10px 18px; margin-bottom: 7px; }
+  #page .missing p { margin: 0; }
+  .missing button { flex: none; }
+
+  /* A photo, held up */
+  .print { width: min(720px, 100vw - 32px, (100dvh - 190px) * 1.3); background: #fffdf6; padding: 18px 18px 16px; box-sizing: border-box; transform: rotate(-1.2deg); border-radius: 5px; }
+  .print img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  .print p { margin: 14px 4px 12px; font-size: 28px; line-height: 1; }
+  .print button { background: #4a2c20; color: #fffaf0; }
+  .print button:hover { background: #63402f; }
+  #page .clue button:not(.faces button) { min-height: 38px; font-size: 15px; margin: 0 0 8px; }
+  .clue small { display: block; }
+
+  /* Asking questions */
+  #talk { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(620px, 100vw - 28px); box-sizing: border-box; background: #fdf5e3; border-radius: 26px; padding: 14px 20px 18px; z-index: 2; font-size: 18px; line-height: 1.35; }
+  #talk .who { display: flex; align-items: center; gap: 12px; font-size: 21px; }
+  #talk .who strong { font-weight: 600; padding-top: 4px; }
+  #talk .face { --s: 58px; border-radius: 50%; background-color: #f1e2c3; }
+  #talk .quote { margin: 10px 0 0; font-size: 19px; }
+  #talk .row { margin-top: 12px; }
+  #talk button { background: #f0c86b; }
+  #talk button:hover { background: #f5d88f; }
+  #talk button.old { background: #f1e2c3; }
+  #talk button.main { background: #4a2c20; color: #fffaf0; margin-left: auto; }
+  #talk button.jot { margin-left: auto; min-height: 40px; font-size: 16px; background: #a8452f; color: #fffaf0; }
+  #talk button.jot:hover { background: #b9503a; }
+
+  /* Opening and endings */
+  .stage { width: min(820px, 100vw - 40px); max-height: calc(100dvh - 32px); overflow-y: auto; box-sizing: border-box; background: #fdf5e3; border-radius: 28px; padding: 32px 36px 30px; font-size: 18px; line-height: 1.4; }
+  .stage .lead { font-size: 21px; margin-bottom: 20px; }
+  .stage > .main { font-size: 19px; min-height: 52px; padding: 5px 26px 0; margin-top: 8px; }
+  @media (max-width: 640px) {
+    #coach { top: 64px; width: calc(100vw - 24px); font-size: 16px; justify-content: space-between; }
+    .side { width: 54px; height: 54px; }
+    .side svg { width: 28px; height: 28px; }
+    #left { left: 8px; }
+    #right { right: 8px; }
+    .side span { display: none; }
+    #moves { left: 14px; transform: none; }
+    #back { font-size: 15px; padding: 4px 14px 0; }
+    #notebook { width: 88px; height: 104px; right: 18px; bottom: 16px; background: linear-gradient(90deg, #6d2f22 0 14px, #a8452f 14px); }
+    #notebook .title { left: 20px; right: 7px; top: 18px; font-size: 17px; padding: 9px 2px 5px; }
+    #new { min-width: 32px; height: 32px; font-size: 18px; right: -9px; top: -11px; }
+    #say { bottom: 134px; }
+    .plan button { padding: 4px 6px 1px; border-radius: 9px; min-height: 30px; max-width: calc(var(--w) * .25); }
+    .foot p { font-size: 14px; }
+    .cover { width: 100vw; height: 100dvh; }
+    .tabs { padding: 8px 8px 0; gap: 4px; }
+    .tabs button { padding: 4px 13px 0; }
+    #page { border-radius: 0; padding: 20px 18px 30px; }
+    .lineup { grid-template-columns: repeat(3, 1fr); }
+    .card { grid-template-columns: 96px minmax(0, 1fr); gap: 14px; }
+    #book { background: #7a5a44; }
+    #page { overflow-x: hidden; }
+    .pins { grid-template-columns: 1fr; }
+    dl { grid-template-columns: 1fr; gap: 0; }
+    dd { margin-bottom: 5px; }
+    .portrait.big { width: 96px; }
+    .clue { grid-template-columns: 86px 1fr; gap: 12px; }
+    .clue > img, .clue > .missed { width: 86px; height: 86px; }
+    #page .faces button { width: 40px; min-height: 40px; }
+    .face { --s: 40px; }
+    .stage { padding: 24px 20px; }
+    .stage h1 { font-size: 34px; }
+    .stage .suspect small { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div id="loading" role="status"><p>Setting the kitchen table…</p><div><i></i></div></div>
+<h1>Crumbs</h1>
+<div id="tools">
+  <span id="testing" hidden>
+    <button id="hunt">Hide 7 crumbs</button>
+    <button id="spots" aria-pressed="false">Clue spots</button>
+  </span>
+</div>
+<button id="left" class="side" aria-label="Turn left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 4.5 8 12l7.5 7.5"/></svg><span></span></button>
+<button id="right" class="side" aria-label="Turn right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 4.5 16 12l-7.5 7.5"/></svg><span></span></button>
+<div id="ring" hidden></div>
+<div id="coach" role="status" hidden><p></p><button></button></div>
+<div id="tip" aria-hidden="true"></div>
+<button id="notebook" aria-label="Case file"><span class="title">Case<br>file</span><span id="new" hidden></span></button>
+<div id="say" role="status"></div>
+<div id="map" role="dialog" aria-label="Map of the kitchen" hidden></div>
+<div id="moves">
+  <button id="where" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20ZM9 4v13.5M15 6.5V20"/></svg><span>Map</span></button>
+  <button id="back" hidden>Step back</button>
+</div>
+<div id="book" hidden>
+  <div class="cover" role="dialog" aria-modal="true" aria-label="Case file">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="case">Case</button>
+      <button role="tab" data-tab="suspects">Suspects</button>
+      <button role="tab" data-tab="clues">Clues</button>
+      <button id="shut">Close</button>
+    </div>
+    <div id="page" role="tabpanel"></div>
+  </div>
+</div>
+<div id="talk" role="dialog" aria-label="Questions" hidden></div>
+<div id="scene" role="dialog" aria-modal="true" hidden></div>
+<script type="module" src="/src/inside/main.ts"></script>
+</body>
+</html>

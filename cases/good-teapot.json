@@ -1,0 +1,120 @@
+{
+  "id": "good-teapot",
+  "revision": 6,
+  "title": "The Good Teapot",
+  "intro": "Last night was film night upstairs. In the middle of the film, everyone heard a crash from the kitchen. This morning, the good teapot is missing from its shelf.",
+  "scene": {
+    "area": "counter",
+    "stand": [3.5, 1.56],
+    "eye": 2.02,
+    "look": [3.6, 1.44, 0.2],
+    "line": "The high shelf. The good teapot has always stood here, next to the yellow mug.",
+    "first": { "clue": "ring", "line": "Something is missing from this shelf. Click the ring in the dust." }
+  },
+  "culprit": "bruno",
+  "topics": { "crash": "Where were you when you heard the crash?", "else": "Did you notice anything else?" },
+  "deductions": [
+    {
+      "id": "what",
+      "question": "What happened to the teapot?",
+      "fits": ["gerald", "margot", "odette", "bruno", "pip", "colin"],
+      "needs": ["chips", "spout", "shard"],
+      "hint": "Missing is not the same as stolen.",
+      "because": "It was never stolen. It broke, and somebody hid the pieces."
+    },
+    {
+      "id": "where",
+      "question": "Who was really upstairs?",
+      "fits": ["bruno", "colin"],
+      "needs": ["margot:crash", "odette:crash", "gerald:crash", "photo", "bowls"],
+      "hint": "Only one of them is lying. What if two of them agree?",
+      "because": "Margot and Odette vouch for each other. Margot heard Gerald scream. Colin says himself that he was in the pantry. Pip and Bruno both say they were upstairs, and nobody backs up either of them. But the photo shows Pip on the rug with the popcorn, and an empty cushion where Bruno says he was."
+    },
+    {
+      "id": "why",
+      "question": "What was somebody doing down here?",
+      "fits": ["bruno"],
+      "needs": ["smudge", "tray", "napkins", "kettle", "colin:else", "odette:else", "margot:else", "bruno:else"],
+      "hint": "Somebody was being kind, and it went wrong.",
+      "because": "They were making tea for everyone. The full kettle and the big swipe through the spilled tea are too much for Pip, Gerald or Margot. Colin was downstairs too, but he eats paper, and all six napkins are untouched. That leaves Bruno. He says he enjoyed the film, but the power went off before anybody saw how it ended."
+    }
+  ],
+  "inferences": [
+    { "id": "Margot and Odette agree", "from": ["margot:crash", "odette:crash"], "leaves": ["gerald", "bruno", "pip", "colin"] },
+    { "id": "Gerald was heard screaming", "from": ["margot:crash", "gerald:crash"], "leaves": ["margot", "odette", "bruno", "pip", "colin"] },
+    { "id": "two are not in the photo", "from": ["photo", "poster"], "leaves": ["bruno", "colin"] },
+    { "id": "two bowls were never touched", "from": ["bowls", "poster"], "leaves": ["bruno", "colin"] },
+    { "id": "the kettle is heavy", "from": ["kettle", "tray"], "leaves": ["odette", "bruno", "colin"] },
+    { "id": "the napkins survived", "from": ["napkins", "box"], "leaves": ["gerald", "margot", "odette", "bruno", "pip"] },
+    { "id": "Colin heard someone else", "from": ["colin:crash", "colin:else"], "leaves": ["gerald", "margot", "odette", "bruno", "pip"] },
+    { "id": "one big swipe through the tea", "from": ["smudge", "tray"], "leaves": ["odette", "bruno", "colin"] },
+    { "id": "the cushion was empty, and only one of them says otherwise", "from": ["photo", "bruno:crash", "colin:crash"], "leaves": ["bruno"] },
+    { "id": "the film had no ending", "from": ["margot:else", "candles", "bruno:else"], "leaves": ["bruno", "colin"] }
+  ],
+  "quotes": {
+    "margot:crash": "On the sofa with Odette",
+    "odette:crash": "On the sofa, next to Margot",
+    "gerald:crash": "Behind the sofa, under a blanket",
+    "colin:else": "a light on in the kitchen, and a kettle humming",
+    "odette:else": "Nobody brought us any tea",
+    "margot:else": "The power went off before the end",
+    "bruno:else": "I do like it when a film ends happily"
+  },
+  "lie": { "who": "bruno", "topic": "crash" },
+  "evidence": {
+    "ring": { "slot": "counter.teapot", "note": "A clean ring in the dust, where the teapot used to stand." },
+    "chips": { "slot": "stove.floor", "note": "Two small chips of blue china on the floor, by the cooker." },
+    "spout": { "slot": "pantry.sack", "note": "The spout of the good teapot, pushed down into the flour sack." },
+    "tray": { "slot": "island.top", "note": "A tray laid with six clean mugs. Nothing has been poured." },
+    "napkins": { "slot": "island.napkins", "note": "Six paper napkins, set out ready. Not one of them has been nibbled." },
+    "kettle": { "slot": "stove.top", "note": "The big kettle, full to the top and stone cold. It is very heavy." },
+    "bowls": { "slot": "dining.top", "note": "Six popcorn bowls from last night. Four are empty. Two were never touched." },
+    "candles": { "slot": "feature.main", "note": "Three candles, burnt down to stumps, and a box of matches." },
+    "photo": { "slot": "fridge.front", "note": "An instant photo stuck to the fridge. 'Film night!' is written along the bottom.", "image": "/photos/film-night.jpg", "caption": "Film night!" },
+    "smudge": { "slot": "counter.top", "note": "Loose tea, spilled across the counter. Somebody tried to wipe it up, with one big swipe." },
+    "poster": { "slot": "boxes.board", "note": "FILM NIGHT. Upstairs at nine. 'The Goose Who Went Too Far'. Popcorn for everybody." }
+  },
+  "redHerrings": {
+    "box": { "slot": "pantry.floor", "note": "A cereal box with a large bite out of it.", "explainedBy": "colin:crash" },
+    "shard": { "slot": "island.drawer2", "note": "A chip of blue china in a drawer, next to one of Pip's buttons.", "explainedBy": "pip:else" },
+    "stool": { "prop": "stool", "note": "The stool has been pulled over to the high shelf.", "explainedBy": "pip:else" },
+    "feather": { "slot": "sink.floor", "note": "A pink feather on the floor.", "explainedBy": "odette:else" },
+    "puddle": { "slot": "counter.floor", "note": "A puddle on the floor under the high shelf.", "explainedBy": "gerald:else" }
+  },
+  "statements": {
+    "gerald": {
+      "crash": "Behind the sofa, under a blanket. It was a scary bit already. I'm sorry I screamed.",
+      "else": "I was worried this morning, so I mopped under the shelf. That puddle is only me."
+    },
+    "margot": {
+      "crash": "On the sofa with Odette. Gerald was behind us. He screamed louder than the crash.",
+      "else": "The power went off before the end, so I will never know what became of that goose. And the teapot was hideous."
+    },
+    "odette": {
+      "crash": "On the sofa, next to Margot. She had complained for an hour, and she stopped to listen.",
+      "else": "Nobody brought us any tea, and there is always tea. The feather is mine. I came to look at the shelf after breakfast."
+    },
+    "bruno": {
+      "crash": "Upstairs with the others, on the cushion at the back. It made me jump.",
+      "else": "It was a nice evening. I do like it when a film ends happily. Have you had something to eat?"
+    },
+    "pip": {
+      "crash": "Upstairs, on the rug. I was looking after the popcorn. Somebody has to.",
+      "else": "I moved the stool this morning, to look at the shelf. I found a bit of blue china, too. It's in my drawer now."
+    },
+    "colin": {
+      "crash": "In the pantry, on my own. I don't like films. I was having a cereal box.",
+      "else": "There was a light on in the kitchen, and a kettle humming. I didn't look. I get blamed if I look."
+    }
+  },
+  "alibis": {
+    "gerald": { "line": "I was behind the sofa! Margot heard me! Everyone heard me!", "deduction": "where" },
+    "margot": { "line": "I was on the sofa. Ask Odette. She was sitting on my wing.", "deduction": "where" },
+    "odette": { "line": "Darling, I never left the sofa. Margot will tell you, at length.", "deduction": "where" },
+    "pip": { "line": "Me? Lift that kettle? I can barely lift a teaspoon.", "deduction": "why" },
+    "colin": { "line": "It's always me, isn't it. If I'd been near that tray, there'd be no napkins.", "deduction": "why" }
+  },
+  "confession": "I wasn't watching the film. I was making everyone tea, as a surprise, and I dropped the teapot. I tidied up in the dark, and I meant to mend it before anybody was sad.",
+  "souvenir": "mended-teapot",
+  "arrange": { "remove": ["teapot"], "move": { "stool": [4.0, 0, 0.92] } }
+}
